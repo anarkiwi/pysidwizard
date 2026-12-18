@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pysidwizard"
-version = "0.7.0"
+version = "0.8.0"
 description = "Pure-Python reader, writer, and player for SID-Wizard SWM modules"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -38,8 +38,11 @@ dependencies = [
     # refuses a hosted tune whose interrupts reach no modelled entry. 0.58 has events and the
     # counter, walker, cursor and owner objects; 0.59 adds the carries, holds, guards, last-read
     # cursors and views the SID-Wizard spec states its tables and streams with; 0.60 is the release the
-    # spec's word tables and array states are written against.
-    "pysidtracker>=0.60.0",
+    # spec's word tables and array states are written against; 0.69 has no header or
+    # hardware-name re-exports.
+    "pypsid>=0.1.1",
+    "pysidtracker>=0.69.0",
+    "vagrant-moses>=0.34.0",
 ]
 
 [project.optional-dependencies]

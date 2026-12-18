@@ -6,8 +6,7 @@ import io
 
 import pytest
 from pysidtracker.errors import SidParseError
-from pysidtracker.registers import PAL_CYCLES_PER_FRAME
-from pysidtracker.reglog import SID_REG_COUNT
+from vagrant_moses.memmap import PAL
 
 from pysidwizard import SWMPlayer
 from pysidwizard.reglog import (
@@ -31,8 +30,8 @@ def test_clock_layout():
     assert clocks == sorted(clocks)
     # The shared framer emits the post-init baseline at frame 0, then the
     # three requested play frames at frames 1..3.
-    frame_starts = {w.clock - (w.clock % PAL_CYCLES_PER_FRAME) for w in writes}
-    assert frame_starts <= {i * PAL_CYCLES_PER_FRAME for i in range(4)}
+    frame_starts = {w.clock - (w.clock % PAL.cycles_per_frame) for w in writes}
+    assert frame_starts <= {i * PAL.cycles_per_frame for i in range(4)}
 
 
 def test_matches_play_frame():
@@ -100,7 +99,3 @@ def test_read_blank_lines_and_comments():
 def test_read_bad_lines(bad):
     with pytest.raises(SidParseError, match="line 1"):
         read_reglog(io.StringIO(bad))
-
-
-def test_sid_registers_constant():
-    assert SID_REG_COUNT == 25

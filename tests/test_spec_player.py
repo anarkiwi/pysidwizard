@@ -1,9 +1,10 @@
 """SWMPlayer is the playspec on the tune's own image: its 6502, the format hook, standard notes."""
 
 import pytest
-from pysidtracker import SidImage, parse_sid_header
+from pypsid import parse_sid_header
+from pysidtracker import SidImage
 from pysidtracker.notes import frequency
-from pysidtracker.registers import PAL_CLOCK_HZ
+from vagrant_moses.memmap import PAL
 
 from pysidwizard import (
     End,
@@ -97,14 +98,14 @@ def test_standard_mode_reads_the_equal_tempered_word():
     swm = _scale()
     native = SWMPlayer(swm)
     table = [note_word(SWMPlayer(swm), i) for i in range(96)]
-    standard = FORMAT.spec_player(swm, notes=PAL_CLOCK_HZ)
+    standard = FORMAT.spec_player(swm, notes=PAL.clock_hz)
     pairs = {
         (row[0] | row[1] << 8, std[0] | std[1] << 8)
         for row, std in zip(native.render_grid(72), standard.render_grid(72), strict=True)
     }
     read = {(table.index(word), got) for word, got in pairs if word in table}
     assert len(read) > 20
-    assert all(got == frequency(i - 1, PAL_CLOCK_HZ) for i, got in read)
+    assert all(got == frequency(i - 1, PAL.clock_hz) for i, got in read)
 
 
 def test_standard_mode_answers_reads_past_the_note_table():
@@ -114,8 +115,8 @@ def test_standard_mode_answers_reads_past_the_note_table():
     swm = _scale()
     swm.patterns = [Pattern(rows=[Row(note=n, instrument=1) for n in range(88, 96)], length=8)]
     swm.sequences = [[Transpose(15), PlayPattern(1), End()]] * 3
-    assert all(frequency(n + 15, PAL_CLOCK_HZ) == 0 for n in range(88, 96))
-    standard = FORMAT.spec_player(swm, notes=PAL_CLOCK_HZ).render_grid(24)[1:]
+    assert all(frequency(n + 15, PAL.clock_hz) == 0 for n in range(88, 96))
+    standard = FORMAT.spec_player(swm, notes=PAL.clock_hz).render_grid(24)[1:]
     native = SWMPlayer(swm).render_grid(24)[1:]
     assert {row[0] | row[1] << 8 for row in standard} <= {0, 1}
     assert max(row[0] | row[1] << 8 for row in native) > 1
@@ -128,7 +129,7 @@ def test_standard_mode_plays_every_sid_maker_build(version, driver):
     swm = _scale()
     swm.driver_type = driver
     swm.player_version = version
-    grid = FORMAT.spec_player(swm, notes=PAL_CLOCK_HZ).render_grid(FRAMES)
+    grid = FORMAT.spec_player(swm, notes=PAL.clock_hz).render_grid(FRAMES)
     assert any(row[0] | row[1] << 8 for row in grid)
 
 

@@ -75,10 +75,9 @@ from dataclasses import dataclass, replace
 from functools import wraps
 from typing import Any, Callable, Iterable, List, NamedTuple, Optional, Tuple, Union
 
+from pypsid import PSID_MAGIC, RSID_MAGIC
 from pysidtracker import (
     MEM_SIZE,
-    PSID_MAGIC,
-    RSID_MAGIC,
     BaseSidParser,
     CodePattern,
     Located,

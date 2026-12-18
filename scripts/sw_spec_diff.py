@@ -9,9 +9,9 @@ import argparse
 import sys
 from pathlib import Path
 
+from pypsid import parse_sid_header
 from pysidtracker import SidImage
 from pysidtracker.disasm import image_after_init
-from pysidtracker.header import parse_sid_header
 from pysidtracker.oracle import EmuPlayer
 from pysidtracker.playspec import SpecPlayer
 from pysidtracker.testing import song_frames

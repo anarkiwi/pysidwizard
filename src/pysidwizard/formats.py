@@ -14,7 +14,8 @@ from __future__ import annotations
 
 from typing import Iterable, Sequence
 
-from pysidtracker import SidFormat, parse_sid_header
+from pypsid import parse_sid_header
+from pysidtracker import SidFormat
 
 from .grammar import GRAMMAR, streams
 from .model import SWMFile
