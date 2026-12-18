@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from typing import Iterator, Optional
 
-from pysidtracker.registers import PAL_CYCLES_PER_FRAME
 from pysidtracker.reglog import (
     DEFAULT_WRITE_SPACING,
     RegWrite,
@@ -27,6 +26,7 @@ from pysidtracker.reglog import (
     register_writes_from_player,
     write_reglog,
 )
+from vagrant_moses.memmap import PAL
 
 from .model import SWMFile
 from .player import SWMPlayer
@@ -53,7 +53,7 @@ def iter_register_writes(
     :class:`SWMPlayer` is built from it unless ``player`` is supplied.
     SID-Wizard's player loops forever, so ``max_frames`` bounds the log
     (default one minute at 50 Hz). ``cycles_per_frame`` defaults to the song's
-    PAL play period (``PAL_CYCLES_PER_FRAME // frame_speed``).
+    PAL play period (``PAL.cycles_per_frame // frame_speed``).
 
     :class:`SWMPlayer` is a :class:`~pysidtracker.player.MemPlayer`, so this is
     a thin wrapper over the shared
@@ -64,7 +64,7 @@ def iter_register_writes(
     if player is None:
         player = SWMPlayer(song)
     if cycles_per_frame is None:
-        cycles_per_frame = PAL_CYCLES_PER_FRAME // max(1, song.frame_speed)
+        cycles_per_frame = PAL.cycles_per_frame // max(1, song.frame_speed)
     return register_writes_from_player(
         player,
         max_frames=max_frames,

@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from pysidtracker import SidImage, parse_sid_header
+from pypsid import parse_sid_header
+from pysidtracker import SidImage
 from pysidtracker.oracle import EmuPlayer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))

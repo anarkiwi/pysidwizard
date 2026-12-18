@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from pypsid import parse_sid_header
 from pysidtracker import SidImage
 from pysidtracker.disasm import image_after_init
-from pysidtracker.header import parse_sid_header
 from pysidtracker.maincli import main as cli
 from pysidtracker.playspec import SpecPlayer
 from pysidtracker.testing import make_tune_fixtures, resolve_tune, song_frames

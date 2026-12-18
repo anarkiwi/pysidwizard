@@ -15,22 +15,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from pysidtracker import (
-    PSID_MAGIC,
-    CodePattern,
-    SidError,
-    SidFormatError,
-    SidHeader,
-    SidImage,
-    find_code_first,
-    parse_sid_header,
-    write_psid,
-)
+from pypsid import PSID_MAGIC, RSID_MAGIC, SidHeader, parse_sid_header, write_psid
+from pypsid import SidFormatError as PsidFormatError
+from pysidtracker import CodePattern, SidError, SidFormatError, SidImage, find_code_first
 
 from .constants import SWM_FORMATS, SWMFormat
 from .errors import SIDFormatError
 
-# The decoded SID-container header is the shared :class:`pysidtracker.SidHeader`
+# The decoded SID-container header is :class:`pypsid.SidHeader`
 # (``magic`` / ``version`` / ``real_load_address`` / ``data_start`` /
 # ``is_psid`` / ``is_rsid`` / ``is_multi_sid`` etc.); re-exported under the
 # historical name for callers importing it from this module.
@@ -74,14 +66,14 @@ def sid_format(data: bytes, header: Optional[SidHeader] = None) -> SWMFormat:
 def parse_psid_header(data: bytes) -> SidHeader:
     """Decode the SID-container header at the start of ``data``.
 
-    Thin wrapper over :func:`pysidtracker.parse_sid_header` that re-raises its
-    :class:`pysidtracker.SidFormatError` as this package's :class:`SIDFormatError`.
-    The returned :class:`pysidtracker.SidHeader` resolves ``real_load_address`` /
+    Thin wrapper over :func:`pypsid.parse_sid_header` that re-raises its
+    :class:`pypsid.SidFormatError` as this package's :class:`SIDFormatError`.
+    The returned :class:`pypsid.SidHeader` resolves ``real_load_address`` /
     ``data_start`` (handling the ``loadAddress == 0`` embedded-address case).
     """
     try:
         return parse_sid_header(data)
-    except SidFormatError as exc:
+    except PsidFormatError as exc:
         raise SIDFormatError(str(exc)) from exc
 
 
@@ -120,7 +112,7 @@ EXE_COPY = CodePattern(
     "A9 {sl} 85 ?? A9 {sh} 85 ?? A9 {tl} 85 ?? A9 {th} 85 ?? A0 00 B1 ?? 91 ?? "
     "A5 ?? D0 02 C6 ?? C6 ?? A5 ?? D0 02 C6 ?? C6 ?? A5 ?? C9 {el} A5 ?? E9 {eh} B0 ??"
 )
-_CONTAINERS = (PSID_MAGIC, b"RSID")
+_CONTAINERS = (PSID_MAGIC, RSID_MAGIC)
 
 
 def _exe_container(image: SidImage) -> Optional[bytes]:

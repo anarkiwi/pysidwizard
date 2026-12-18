@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pysidtracker import SidImage, parse_sid_header
+from pypsid import parse_sid_header
+from pysidtracker import SidImage
 from pysidtracker.formats import SpecBinding
 from pysidtracker.playspec import SpecPlayer
 from pysidtracker.registers import sid_model_for_flags
