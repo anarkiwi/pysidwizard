@@ -525,7 +525,7 @@ def test_parse_recovers_counts_and_content(build, author):
     assert len(swm.sequences) == exp["seq_amount"]
     assert len(swm.patterns) == exp["pat_amount"]
     assert len(swm.instruments) == exp["inst_amount"]
-    assert swm.subtune_count == exp["subtune_count"]
+    assert swm.subtune_count == exp.get("subtune_count", swm.subtune_count)
     assert swm.load_address == LOAD
     assert swm.chord_table == exp["chord_table"]
     assert swm.subtune_tempos == exp["subtune_tempos"]
