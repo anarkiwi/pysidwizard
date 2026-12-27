@@ -57,6 +57,7 @@ dev = [
     "pytest-timeout>=2.1",
     "ruff>=0.4",
     "black>=24.0",
+    "pysayme>=0.15",
     "zstandard>=0.21",
     "tqdm>=4.0",
     # scripts/build_sidmaker.py unpacks the SID-Wizard 1.8 release, a 7z archive.
@@ -98,6 +99,12 @@ source = ["pysidwizard"]
 show_missing = true
 skip_covered = false
 fail_under = 85
+
+[tool.pysayme]
+roots = ["src", "tests", "scripts", "tools"]
+strict-roots = true
+strict-reasons = true
+vectorize = true
 
 [tool.ruff]
 line-length = 100
