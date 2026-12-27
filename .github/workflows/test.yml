@@ -89,3 +89,19 @@ jobs:
           name: coverage-xml
           path: coverage.xml
           if-no-files-found: warn
+
+  oracle:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/oracle.yml
+    permissions:
+      contents: read
+
+  ci:
+    if: always()
+    needs: [lint, test, oracle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
