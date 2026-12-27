@@ -61,25 +61,22 @@ def _read(rel: str) -> bytes:
     return _path(rel).read_bytes()
 
 
-@pytest.mark.parametrize("rel", SAMPLE)
-def test_sample_parses_detects_direct_and_plays(rel):
+def _detected_direct_and_parsed(rel):
+    """``(detection, module)`` of a tune that ``detect()`` classifies DIRECT without
+    emulating init (its SWM1/SWP1 anchor or player code is found statically in the loaded
+    image) and that parses with every orderlist pattern reference resolving and every
+    decoded row note a legal pitch/effect byte."""
     path = _path(rel)
     data = path.read_bytes()
     assert is_sidwizard_sid(data) is True
-
-    # detect() must classify the direct-load export as DIRECT without emulating
-    # init (its SWM1/SWP1 anchor is found statically in the loaded image).
     detection = SidWizardSidParser().detect(data)
     assert detection.kind is pysidtracker.PlayroutineKind.DIRECT
     assert detection.ran_init is False
-    assert detection.anchor
 
     swm = parse_sid(data)
     # read_sid(path) is the same code path from disk.
     assert read_sid(str(path)).subtune_count == swm.subtune_count
 
-    # Structural sanity: every orderlist pattern reference resolves and every
-    # decoded row note is a legal pitch/effect byte.
     max_ref = max(
         (c.pattern for s in swm.sequences for c in s if isinstance(c, PlayPattern)),
         default=0,
@@ -88,6 +85,13 @@ def test_sample_parses_detects_direct_and_plays(rel):
     for pat in swm.patterns:
         for row in pat.rows:
             assert row.note is None or row.note <= 0x7F
+    return detection, swm
+
+
+@pytest.mark.parametrize("rel", SAMPLE)
+def test_sample_parses_detects_direct_and_plays(rel):
+    detection, swm = _detected_direct_and_parsed(rel)
+    assert detection.anchor
 
     if assert_refused(rel, swm):
         return
@@ -154,24 +158,7 @@ def test_player_recovered_parses_and_plays(rel):
     # the player's instruction operands). It still recognises statically (the
     # SWM1 magic or player-code signature is present, so detect() is DIRECT
     # without emulating), then parses, and every subtune plays.
-    data = _read(rel)
-    assert is_sidwizard_sid(data) is True
-    detection = SidWizardSidParser().detect(data)
-    assert detection.kind is pysidtracker.PlayroutineKind.DIRECT
-    assert detection.ran_init is False
-
-    swm = parse_sid(data)
-    assert read_sid(str(_path(rel))).subtune_count == swm.subtune_count
-
-    # Every orderlist pattern reference resolves and rows are legal.
-    max_ref = max(
-        (c.pattern for s in swm.sequences for c in s if isinstance(c, PlayPattern)),
-        default=0,
-    )
-    assert max_ref <= len(swm.patterns)
-    for pat in swm.patterns:
-        for row in pat.rows:
-            assert row.note is None or row.note <= 0x7F
+    _detection, swm = _detected_direct_and_parsed(rel)
 
     if assert_refused(rel, swm):
         return

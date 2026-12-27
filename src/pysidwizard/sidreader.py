@@ -85,6 +85,7 @@ from pysidtracker import (
     SidParseError,
     Strategy,
     find_code_all,
+    follow_jmp,
     locate,
     run_init,
     wire_mpu,
@@ -93,6 +94,7 @@ from pysidtracker.facets import Source, inferred
 from pysidtracker.locate import STATIC, VARIANT_FACET
 from pysidtracker.registers import sid_model_for_flags
 from pysidtracker.sidid import identify
+from vagrant_moses import read_vector
 
 from .constants import (
     AUTHOR_LEN,
@@ -388,7 +390,7 @@ def _player_bases(mem) -> List[int]:
             (
                 a
                 for a in range(max(0, mark - _MARK_REACH), mark)
-                if buf[a] == _JMP and buf[a + _JMP_LEN] == _JMP and _word(buf, a + 1) >= mark
+                if buf[a] == _JMP and buf[a + _JMP_LEN] == _JMP and read_vector(buf, a + 1) >= mark
             ),
             None,
         )
@@ -398,10 +400,6 @@ def _player_bases(mem) -> List[int]:
     return sorted(set(bases))
 
 
-def _word(buf, addr: int) -> int:
-    return buf[addr] | (buf[addr + 1] << 8)
-
-
 def _wrapped_bases(header, mem) -> List[int]:
     """The player base a wrapper init calls when no ``SID-WIZARD`` text marks it: the jump
     table the header's play address enters (``playsub``), unless init is that table."""
@@ -409,15 +407,6 @@ def _wrapped_bases(header, mem) -> List[int]:
     if play < _JMP_LEN or header.init_address == play - _JMP_LEN:
         return []
     return [play - _JMP_LEN] if mem[play - _JMP_LEN] == mem[play] == _JMP else []
-
-
-def _play_target(mem, play: int) -> int:
-    """``play`` followed through ``jmp``s (a wrapper's init may patch them)."""
-    seen = set()
-    while mem[play] == _JMP and play not in seen:
-        seen.add(play)
-        play = _word(mem, play + 1)
-    return play
 
 
 def _song_entry(data: bytes, song: int):
@@ -455,7 +444,7 @@ def _song_entry(data: bytes, song: int):
             entry = (bytes(image.mem), mpu.pc, (mpu.y << 8) | mpu.x)
         mpu.step()
     if entry is None:
-        target = _play_target(image.mem, header.play_address) if header.play_address else None
+        target = follow_jmp(image, header.play_address) if header.play_address else None
         if target is not None:
             stop = min([b for b in bases if b > target] + [image.end])
             foreign = identify(bytes(image.mem[target:stop]))
@@ -804,12 +793,26 @@ def _locate_subtune_table(byte, inst_lo, subtunes, seq_amount, load, min_pattern
     tables point *into* the high chord/tempo tables, so they never satisfy this
     test — making the first match the genuine subtune table.
     """
+    scan = _scan_subtune_bases(byte, inst_lo, subtunes, seq_amount, load, min_pattern, fmt)
+    found = next(scan, None)
+    if found is None:
+        raise _LayoutError("could not locate the subtune table")
+    return found
+
+
+def _scan_subtune_bases(
+    byte, inst_lo, subtunes, seq_amount, load, min_pattern, fmt, end=None, reloc_delta=0
+):
+    """Yield each address in the scan window below ``inst_lo``, highest first, where a
+    table of ``subtunes`` subtunes has all ``seq_amount`` sequence pointers in the
+    sequences region (:func:`_subtune_pointers_valid`)."""
     top = inst_lo - fmt.subtune_block * subtunes
     floor = max(load, top - _SUBTUNE_SCAN_WINDOW)
     for candidate in range(top, floor - 1, -1):
-        if _subtune_pointers_valid(byte, candidate, seq_amount, load, min_pattern, fmt):
-            return candidate
-    raise _LayoutError("could not locate the subtune table")
+        if _subtune_pointers_valid(
+            byte, candidate, seq_amount, load, min_pattern, fmt, end, reloc_delta
+        ):
+            yield candidate
 
 
 def _subtune_block_addr(base: int, seq_index: int, fmt: SWMFormat) -> int:
@@ -891,13 +894,10 @@ def _iter_subtune_bases(
     for n in counts:
         if not n or n < 1:
             continue
-        seq_amount = n * fmt.channels
-        top = inst_lo - fmt.subtune_block * n
-        floor = max(load, top - _SUBTUNE_SCAN_WINDOW)
-        for sb in range(top, floor - 1, -1):
-            if (sb, n) in seen:
-                continue
-            if _subtune_pointers_valid(byte, sb, seq_amount, load, min_pattern, fmt, end, reloc):
+        for sb in _scan_subtune_bases(
+            byte, inst_lo, n, n * fmt.channels, load, min_pattern, fmt, end, reloc
+        ):
+            if (sb, n) not in seen:
                 seen.add((sb, n))
                 yield sb, n
 
@@ -1013,19 +1013,7 @@ def _codescan_meta(data: bytes, base: int, image: SidImage, fmt: SWMFormat):
 
 def _image_accessors(image: SidImage):
     """``(byte, chunk)`` accessors reading the materialised image by address."""
-    mem = image.mem
-
-    def byte(addr: int) -> int:
-        if not 0 <= addr < MEM_SIZE:
-            raise _LayoutError(f"address {addr:#06x} out of range")
-        return mem[addr]
-
-    def chunk(addr: int, length: int) -> bytes:
-        if addr < 0 or addr + length > MEM_SIZE:
-            raise _LayoutError(f"slice at {addr:#06x}+{length} out of range")
-        return bytes(mem[addr : addr + length])
-
-    return byte, chunk
+    return _memory_accessors(image.mem, 0, 0)
 
 
 def _bounded_pattern_end(byte, start: int, ceil: int) -> Optional[int]:
