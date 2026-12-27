@@ -15,6 +15,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from pysidtracker import CodePattern, SidImage, code_match_at
 from pysidtracker.playspec import parse as parse_spec
+from vagrant_moses import read_vector
 
 from .features import DRIVER_NORMAL, FLAG_FACETS, detect_variant, features_for_driver
 from .playspec_effects import _effects, _sfx
@@ -190,7 +191,7 @@ class _Scan:
 
     def word(self, addr: int) -> int:
         """The little-endian word at ``addr``."""
-        return self.view[addr] | self.view[(addr + 1) & 0xFFFF] << 8
+        return read_vector(self.view, addr)
 
     def _variants(self, text: str) -> Iterator[Tuple[Dict[str, bool], str]]:
         unknown = sorted({n for n in _ALT_NAME.findall(text) if self.flags[n] is None})

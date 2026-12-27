@@ -57,6 +57,7 @@ dev = [
     "pytest-timeout>=2.1",
     "ruff>=0.4",
     "black>=24.0",
+    "pysayme>=0.15",
     "zstandard>=0.21",
     "tqdm>=4.0",
     # scripts/build_sidmaker.py unpacks the SID-Wizard 1.8 release, a 7z archive.
@@ -98,6 +99,16 @@ source = ["pysidwizard"]
 show_missing = true
 skip_covered = false
 fail_under = 85
+
+[tool.pysayme]
+roots = ["src", "tests", "scripts", "tools"]
+strict-roots = true
+strict-reasons = true
+vectorize = true
+
+[tool.pysayme.allow]
+"src/pysidwizard/playspec.py:binding -> src/pysidwizard/playspec.py:labels" = "not a copy: two different filters of the binder's findings, the spec's layout names and the integer addresses; they share one dict comprehension"
+"src/pysidwizard/sidreader.py:_memory_accessors.chunk -> pysidtracker:SidImage.slice" = "not a copy: bounds a slice of the file's bytes at addr - load + base and raises the reader's _LayoutError, which the layout prober catches; SidImage.slice bounds the 64K memory"
 
 [tool.ruff]
 line-length = 100

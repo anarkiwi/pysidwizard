@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   lint:
-    name: lint (ruff + black)
+    name: lint (ruff + black + pysayme)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,6 +36,15 @@ jobs:
 
       - name: black --check
         run: python -m black --check src tests scripts
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pysayme
+          key: pysayme-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          restore-keys: pysayme-${{ runner.os }}-
+
+      - name: pysayme
+        run: pysayme check --behaviour
 
   test:
     name: pytest (py${{ matrix.python-version }})
@@ -71,7 +80,7 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          python -m pytest --cov=pysidwizard --cov-report=term-missing --cov-report=xml
+          python -m pytest -p no:pysayme --cov=pysidwizard --cov-report=term-missing --cov-report=xml
 
       - name: Upload coverage artifact
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'

@@ -466,20 +466,6 @@ def _build_swp_image(subtunes=1, with_header=True, with_chord=True):
     return _make_psid(LOAD, image, end_addr), expected
 
 
-def test_parse_swp_recovers_counts_and_content():
-    sid, exp = _build_swp_image()
-    swm = parse_sid(sid)
-    # Counts come from the SWP table extents, not the (stale 99/99) SWM1 header.
-    assert len(swm.sequences) == exp["seq_amount"]
-    assert len(swm.patterns) == exp["pat_amount"]
-    assert len(swm.instruments) == exp["inst_amount"]
-    assert swm.subtune_count == exp["subtune_count"]
-    assert swm.load_address == LOAD
-    assert swm.chord_table == exp["chord_table"]
-    assert swm.subtune_tempos == exp["subtune_tempos"]
-    assert swm.author.startswith(b"SWPTESTER")
-
-
 def test_parse_swp_recovers_pattern_and_instrument_content():
     sid, _ = _build_swp_image()
     swm = parse_sid(sid)
@@ -527,16 +513,23 @@ def test_parse_swp_exposes_all_subtunes():
         _plays_bare(st)
 
 
-def test_parse_sid_recovers_counts_and_content():
-    sid, exp = _build_reference_image()
+@pytest.mark.parametrize(
+    "build, author",
+    [(_build_swp_image, b"SWPTESTER"), (_build_reference_image, b"TESTER")],
+    ids=["swp", "sid"],
+)
+def test_parse_recovers_counts_and_content(build, author):
+    """Counts come from the table extents, not an SWP's stale SWM1 header."""
+    sid, exp = build()
     swm = parse_sid(sid)
     assert len(swm.sequences) == exp["seq_amount"]
     assert len(swm.patterns) == exp["pat_amount"]
     assert len(swm.instruments) == exp["inst_amount"]
+    assert swm.subtune_count == exp.get("subtune_count", swm.subtune_count)
     assert swm.load_address == LOAD
     assert swm.chord_table == exp["chord_table"]
     assert swm.subtune_tempos == exp["subtune_tempos"]
-    assert swm.author.startswith(b"TESTER")
+    assert swm.author.startswith(author)
 
 
 def test_parse_sid_recovers_pattern_notes():
