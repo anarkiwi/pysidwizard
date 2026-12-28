@@ -3,8 +3,7 @@ name: oracle
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
   schedule:
     # Weekly Mon 06:23 UTC — catches sidtrace-image drift even with no PR.
