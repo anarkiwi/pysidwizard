@@ -8,17 +8,20 @@ can be used without the C source distribution.
 from dataclasses import dataclass
 from enum import IntFlag
 
+from retrochipformat import layout
+
 # Magic identifiers
 SWM_MAGIC = b"SWM1"
 SWS_MAGIC = b"SWMS"
 SWMT_MAGIC = b"SWMT"
 SWMQ_MAGIC = b"SWMQ"
 
-# PC64/VICE .P00 wrapper per SWMconvert.c: "C64File"\0, 16-byte PETSCII name, 2 pad bytes, then the PRG payload.
-P00_MAGIC = b"C64File\x00"
-P00_NAME_OFFSET = 0x08
-P00_NAME_LEN = 16
-P00_HEADER_SIZE = 0x1A
+# PC64/VICE .P00 wrapper: this header, then the PRG payload.
+P00_HEADER = layout("p00").root
+P00_MAGIC = P00_HEADER.fields["magic"].default()
+P00_NAME_OFFSET = P00_HEADER.fields["name"].offset
+P00_NAME_LEN = P00_HEADER.fields["name"].size
+P00_HEADER_SIZE = P00_HEADER.size
 SWM_CONTAINERS = ("prg", "p00")
 
 # Header layout (offsets are relative to the SWM data start, i.e. *after* any

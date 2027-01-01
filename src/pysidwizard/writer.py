@@ -8,7 +8,7 @@ from typing import Union
 from .constants import (
     AMOUNT_FIELDS,
     INSTRUMENT_NAME_LEN,
-    P00_MAGIC,
+    P00_HEADER,
     P00_NAME_LEN,
     SWM_CONTAINERS,
     SWM_FORMATS,
@@ -99,9 +99,7 @@ def build_swm(swm: SWMFile, strict: bool = False, container: str = "prg") -> byt
         name = swm.p00_name
         if len(name) > P00_NAME_LEN:
             raise SWMFormatError(f"p00_name is {len(name)} bytes; max {P00_NAME_LEN}")
-        out += P00_MAGIC
-        out += name.ljust(P00_NAME_LEN, b"\x00")
-        out += b"\x00\x00"  # pad between the name and the PRG payload
+        out += P00_HEADER.pack(name=name.ljust(P00_NAME_LEN, b"\x00"))
 
     if swm.load_address is not None:
         if not (0 <= swm.load_address <= 0xFFFF):

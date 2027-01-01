@@ -16,7 +16,13 @@ from pysidwizard import (
     read_swm,
     write_swm,
 )
-from pysidwizard.constants import P00_HEADER_SIZE, P00_MAGIC, P00_NAME_LEN, SWM_MAGIC
+from pysidwizard.constants import (
+    P00_HEADER_SIZE,
+    P00_MAGIC,
+    P00_NAME_LEN,
+    P00_NAME_OFFSET,
+    SWM_MAGIC,
+)
 from pysidwizard.reader import _detect_layout
 
 
@@ -37,6 +43,11 @@ def test_detect_layout_recognises_p00_wrapped_swm():
     assert addr == 0x2031
     assert fmt.sid_amount == 1
     assert name == b"QUICKSCORE.SWM\x00\x00"
+
+
+def test_p00_constants_are_the_pc64_header():
+    assert P00_MAGIC == b"C64File\x00"
+    assert (P00_NAME_OFFSET, P00_NAME_LEN, P00_HEADER_SIZE) == (8, 16, 26)
 
 
 def test_detect_layout_bare_and_prg_keep_none_name():
